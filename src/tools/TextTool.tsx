@@ -3,13 +3,15 @@ import {
   ArrowLeftRight,
   Copy,
   Eraser,
+  FileInput,
   GitCompare,
   Languages,
   Quote,
   Replace,
   RotateCcw,
   Search,
-  FileInput,
+  SlidersHorizontal,
+  SpellCheck,
   Trash2,
 } from 'lucide-react';
 import {
@@ -24,10 +26,13 @@ import {
   type CaseMode,
 } from '../utils/textTools';
 import {useCopy} from '../hooks/useCopy';
+import {SpellingWorkspace} from './text/SpellingWorkspace';
+
+export type TextSubTab = 'spelling' | 'edit' | 'diff';
 
 interface TextToolProps {
   onNotify: (msg: string) => void;
-  initialSubTab?: 'edit' | 'diff';
+  initialSubTab?: TextSubTab;
 }
 
 const SAMPLE_EDIT_TEXT = `   "Верстак" - это быстрый набор   утилит  прямо в браузере...
@@ -47,8 +52,8 @@ const SAMPLE_DIFF_B = `Конфигурация сборки v1.5
 Очистка EXIF: включена
 Экспорт: архив ZIP`;
 
-export function TextTool({onNotify, initialSubTab = 'edit'}: TextToolProps) {
-  const [subTab, setSubTab] = useState<'edit' | 'diff'>(initialSubTab);
+export function TextTool({onNotify, initialSubTab = 'spelling'}: TextToolProps) {
+  const [subTab, setSubTab] = useState<TextSubTab>(initialSubTab);
   const [text, setText] = useState<string>('');
   const [history, setHistory] = useState<string[]>([]);
 
@@ -74,6 +79,13 @@ export function TextTool({onNotify, initialSubTab = 'edit'}: TextToolProps) {
     [text, findQuery, useRegex, caseSensitive],
   );
   const diff = useMemo(() => computeLineDiff(textA, textB), [textA, textB]);
+
+  const handleTextUpdate = (next: string, pushHistory = false) => {
+    if (pushHistory && next !== text) {
+      setHistory((prev) => [...prev.slice(-19), text]);
+    }
+    setText(next);
+  };
 
   const applyTransform = (fn: (input: string) => string, label: string) => {
     if (!text) {
@@ -128,20 +140,35 @@ export function TextTool({onNotify, initialSubTab = 'edit'}: TextToolProps) {
         <div
           role="tablist"
           aria-label="Режим работы с текстом"
-          className="inline-flex p-1 rounded-[6px] border border-[#E4E4E7] dark:border-[#27272A] bg-[#FFFFFF] dark:bg-[#18181B]"
+          className="inline-flex flex-wrap p-1 rounded-[6px] border border-[#E4E4E7] dark:border-[#27272A] bg-[#FFFFFF] dark:bg-[#18181B]"
         >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={subTab === 'spelling'}
+            onClick={() => setSubTab('spelling')}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap ${
+              subTab === 'spelling'
+                ? 'bg-[#EA580C] text-white'
+                : 'text-[#52525B] dark:text-[#A1A1AA] hover:text-[#18181B] dark:hover:text-[#F4F4F5]'
+            }`}
+          >
+            <SpellCheck className="w-3.5 h-3.5" strokeWidth={1.5} />
+            Орфография и пунктуация
+          </button>
           <button
             type="button"
             role="tab"
             aria-selected={subTab === 'edit'}
             onClick={() => setSubTab('edit')}
-            className={`px-3 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-[4px] transition-colors whitespace-nowrap ${
               subTab === 'edit'
                 ? 'bg-[#EA580C] text-white'
                 : 'text-[#52525B] dark:text-[#A1A1AA] hover:text-[#18181B] dark:hover:text-[#F4F4F5]'
             }`}
           >
-            Редактура
+            <SlidersHorizontal className="w-3.5 h-3.5" strokeWidth={1.5} />
+            Редактура и замена
           </button>
           <button
             type="button"
@@ -155,7 +182,7 @@ export function TextTool({onNotify, initialSubTab = 'edit'}: TextToolProps) {
             }`}
           >
             <GitCompare className="w-3.5 h-3.5" strokeWidth={1.5} />
-            Сравнить два текста
+            Сравнить тексты
           </button>
         </div>
 
@@ -194,7 +221,15 @@ export function TextTool({onNotify, initialSubTab = 'edit'}: TextToolProps) {
         )}
       </div>
 
-      {subTab === 'edit' ? (
+      {subTab === 'spelling' ? (
+        <SpellingWorkspace
+          text={text}
+          onChangeText={handleTextUpdate}
+          canUndo={history.length > 0}
+          onUndo={handleUndo}
+          onNotify={onNotify}
+        />
+      ) : subTab === 'edit' ? (
         <div className="space-y-3">
           {/* Quick One-Click Actions */}
           <div className="rounded-[10px] border border-[#E4E4E7] dark:border-[#27272A] bg-[#FFFFFF] dark:bg-[#18181B] p-3 space-y-2.5">

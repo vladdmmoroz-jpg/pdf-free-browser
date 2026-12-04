@@ -30,7 +30,7 @@ export const TOOLS: ToolMeta[] = [
     shortcut: '3',
     label: 'Текст',
     shortLabel: 'Текст',
-    description: 'Чистка, типографика, ГОСТ и сравнение версий',
+    description: 'Орфография, пунктуация, редактура и сравнение версий',
   },
   {
     id: 'data',

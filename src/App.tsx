@@ -5,7 +5,7 @@ import {CommandPalette} from './components/CommandPalette';
 import {Toast} from './components/Toast';
 import {ImagesTool} from './tools/ImagesTool';
 import {PdfTool, type PdfSubTab} from './tools/PdfTool';
-import {TextTool} from './tools/TextTool';
+import {TextTool, type TextSubTab} from './tools/TextTool';
 import {DataTool} from './tools/DataTool';
 import {CryptoTool} from './tools/CryptoTool';
 import {TOOLS, type CommandItem, type ThemeMode, type ToolId} from './types';
@@ -30,7 +30,7 @@ export default function App() {
   // Command palette cross-tool triggers
   const [imageSampleSignal, setImageSampleSignal] = useState(0);
   const [pdfSubTab, setPdfSubTab] = useState<PdfSubTab>('photos');
-  const [textSubTab, setTextSubTab] = useState<'edit' | 'diff'>('edit');
+  const [textSubTab, setTextSubTab] = useState<TextSubTab>('spelling');
   const [dataSubTab, setDataSubTab] = useState<'structured' | 'tokens'>('structured');
   const [cryptoRegenSignal, setCryptoRegenSignal] = useState(0);
 
@@ -162,6 +162,16 @@ export default function App() {
         onSelect: () => {
           setPdfSubTab('extract');
           setActiveTool('pdf');
+        },
+      },
+      {
+        id: 'act-text-spelling',
+        title: 'Проверить орфографию и пунктуацию',
+        group: 'Текст',
+        keywords: 'орфография пунктуация ошибки запятые ё текстовод',
+        onSelect: () => {
+          setTextSubTab('spelling');
+          setActiveTool('text');
         },
       },
       {

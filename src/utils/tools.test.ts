@@ -10,6 +10,15 @@ import {
   getPhotoCompressionParams,
 } from './compression';
 import {
+  applyAllFixes,
+  applySingleFix,
+  checkBasicSpellingRules,
+  checkPunctuationAndCase,
+  countSentences,
+  findMandatoryYoIssues,
+  preserveCase,
+} from './spellingRules';
+import {
   getTextStats,
   cleanWhitespace,
   applyRussianTypography,
@@ -222,4 +231,36 @@ test('compression scale maps 0% to original quality and 100% to maximum compress
   assert.ok(low.maxDim > mid.maxDim);
   assert.ok(mid.maxDim > max.maxDim);
   assert.equal(max.maxDim, 900);
+});
+
+test('spellingRules: typos, homoglyphs, punctuation, case, mandatory yo, and batch fixes', () => {
+  assert.equal(preserveCase('Сдесь', 'здесь'), 'Здесь');
+  assert.equal(preserveCase('СДЕСЬ', 'здесь'), 'ЗДЕСЬ');
+  assert.equal(countSentences('Привет! Как дела? Всё хорошо.'), 3);
+
+  // Common typos, multi-word phrases, homoglyphs, and repeated words
+  const spellInput = 'Сдесь агенство зделало текcт по тому что в в файле ошыбка.';
+  const spellIssues = checkBasicSpellingRules(spellInput, 'ru');
+  assert.ok(spellIssues.length >= 6);
+  const spellFixed = applyAllFixes(spellInput, spellIssues);
+  assert.equal(spellFixed, 'Здесь агентство сделало текст потому что в файле ошибка.');
+
+  // Punctuation & capitalization (Textovod color categories)
+  const punctInput = 'привет , мир. конечно это тест но он нужен чтобы проверить.';
+  const punctIssues = checkPunctuationAndCase(punctInput, 'ru');
+  assert.ok(punctIssues.some((i) => i.kind === 'case'));
+  assert.ok(punctIssues.some((i) => i.kind === 'error'));
+  assert.ok(punctIssues.some((i) => i.kind === 'added'));
+  const punctFixed = applyAllFixes(punctInput, punctIssues);
+  assert.equal(punctFixed, 'Привет, мир. Конечно, это тест, но он нужен, чтобы проверить.');
+
+  // Single issue replacement
+  const single = applySingleFix('сдесь дом', checkBasicSpellingRules('сдесь дом', 'ru')[0], 'здесь');
+  assert.equal(single, 'здесь дом');
+
+  // Mandatory 'ё' fixes unambiguous words and preserves meaning-dependent 'все'
+  const yoInput = 'Он еще не пришел и все ждут отчет.';
+  const yoIssues = findMandatoryYoIssues(yoInput);
+  const yoFixed = applyAllFixes(yoInput, yoIssues);
+  assert.equal(yoFixed, 'Он ещё не пришёл и все ждут отчёт.');
 });
