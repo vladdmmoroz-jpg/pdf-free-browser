@@ -221,7 +221,7 @@ export default function App() {
   );
 
   return (
-    <div className="min-h-screen flex bg-[#F5F4F0] text-[#18181B] dark:bg-[#111113] dark:text-[#F4F4F5]">
+    <div className="min-h-[100dvh] flex bg-[#F5F4F0] text-[#18181B] dark:bg-[#111113] dark:text-[#F4F4F5]">
       <Sidebar
         activeTool={activeTool}
         onSelectTool={setActiveTool}
@@ -230,7 +230,7 @@ export default function App() {
         onOpenCommandPalette={() => setPaletteOpen(true)}
       />
 
-      <div className="flex-1 min-w-0 flex flex-col min-h-screen">
+      <div className="flex-1 min-w-0 flex flex-col min-h-[100dvh]">
         <TopBar
           tool={currentToolMeta}
           theme={theme}
@@ -238,7 +238,7 @@ export default function App() {
           onOpenCommandPalette={() => setPaletteOpen(true)}
         />
 
-        <main className="flex-1 p-4 md:p-6 pb-20 md:pb-8 max-w-[1360px] w-full mx-auto">
+        <main className="flex-1 p-4 md:p-6 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-8 max-w-[1360px] w-full mx-auto">
           {activeTool === 'images' && (
             <ImagesTool onNotify={notify} sampleSignal={imageSampleSignal} />
           )}

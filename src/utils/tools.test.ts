@@ -206,6 +206,52 @@ test('pdfSequence natural sorting, reversing, and A4 placement math', () => {
   assert.equal(fit.pageHeight, 470);
 });
 
+test('pdfSequence extended formats, presets, 2-up/4-up grid slots, and cover crop math', async () => {
+  const {
+    PDF_CREATE_PRESETS,
+    PDF_PAGE_FORMAT_SPECS,
+    computeGridPageSlots,
+    computeSlotImagePlacement,
+    computeTotalPdfPages,
+    resolveFixedPageSize,
+  } = await import('./pdfSequence');
+
+  assert.equal(PDF_CREATE_PRESETS.length, 4);
+  assert.equal(PDF_PAGE_FORMAT_SPECS.length, 7);
+
+  // 16:9 slide and 1:1 square ignore portrait/landscape flip
+  const slide = resolveFixedPageSize('slide16x9', 'portrait');
+  assert.equal(slide.pageWidth, 960);
+  assert.equal(slide.pageHeight, 540);
+  const sq = resolveFixedPageSize('square', 'landscape');
+  assert.equal(sq.pageWidth, sq.pageHeight);
+
+  // Page count respects 1/2/4-up layout and collapses to 1-up for 'fit'
+  assert.equal(computeTotalPdfPages(5, 'a4', 1), 5);
+  assert.equal(computeTotalPdfPages(5, 'a4', 2), 3);
+  assert.equal(computeTotalPdfPages(5, 'a4', 4), 2);
+  assert.equal(computeTotalPdfPages(5, 'fit', 4), 5);
+
+  // 2-up portrait stacks top slot above bottom slot (PDF Y-up)
+  const slots2 = computeGridPageSlots(600, 800, 20, 2, 10, 0);
+  assert.equal(slots2.length, 2);
+  assert.ok(slots2[0].y > slots2[1].y);
+
+  // 4-up builds 2x2 grid in top-left, top-right, bottom-left, bottom-right order
+  const slots4 = computeGridPageSlots(600, 800, 20, 4, 10, 0);
+  assert.equal(slots4.length, 4);
+  assert.ok(slots4[0].y > slots4[2].y);
+  assert.ok(slots4[1].x > slots4[0].x);
+
+  // Cover crop trims wide image centered horizontally to fill square slot
+  const cover = computeSlotImagePlacement(2000, 1000, {x: 0, y: 0, width: 500, height: 500}, 'cover');
+  assert.equal(cover.drawWidth, 500);
+  assert.equal(cover.drawHeight, 500);
+  assert.ok(Math.abs(cover.crop.sw - 0.5) < 0.001);
+  assert.ok(Math.abs(cover.crop.sx - 0.25) < 0.001);
+  assert.equal(cover.crop.sh, 1);
+});
+
 test('compression scale maps 0% to original quality and 100% to maximum compression', () => {
   assert.equal(clampCompressionPercent(-15), 0);
   assert.equal(clampCompressionPercent(140), 100);
@@ -264,3 +310,54 @@ test('spellingRules: typos, homoglyphs, punctuation, case, mandatory yo, and bat
   const yoFixed = applyAllFixes(yoInput, yoIssues);
   assert.equal(yoFixed, 'Он ещё не пришёл и все ждут отчёт.');
 });
+
+test('pdfCompressConfig defines 3 mobile-safe modes, filenames, and larger-file fallback', async () => {
+  const {
+    PDF_COMPRESSION_MODES,
+    DEFAULT_PDF_COMPRESSION_MODE,
+    getPdfCompressionMode,
+    buildCompressedPdfFilename,
+    deduplicateFilenames,
+    evaluatePdfCompressionOutcome,
+  } = await import('./pdfCompressConfig');
+
+  assert.equal(PDF_COMPRESSION_MODES.length, 3);
+  assert.equal(DEFAULT_PDF_COMPRESSION_MODE, 'recommended');
+
+  const max = getPdfCompressionMode('max');
+  const rec = getPdfCompressionMode('recommended');
+  const light = getPdfCompressionMode('light');
+
+  assert.equal(max.renderScale, 1.0);
+  assert.equal(max.jpegQuality, 0.45);
+  assert.equal(rec.renderScale, 1.35);
+  assert.equal(rec.jpegQuality, 0.68);
+  assert.equal(light.renderScale, 1.8);
+  assert.equal(light.jpegQuality, 0.85);
+
+  assert.equal(buildCompressedPdfFilename('report.PDF'), 'report-compressed.pdf');
+  assert.equal(buildCompressedPdfFilename('scan'), 'scan-compressed.pdf');
+  assert.deepEqual(
+    deduplicateFilenames(['doc.pdf', 'doc.pdf', 'DOC.pdf', 'other.pdf']),
+    ['doc.pdf', 'doc (2).pdf', 'DOC (3).pdf', 'other.pdf'],
+  );
+
+  const smaller = evaluatePdfCompressionOutcome(1000, 380);
+  assert.equal(smaller.isSmaller, true);
+  assert.equal(smaller.isLargerOrEqual, false);
+  assert.equal(smaller.savingsPct, 62);
+  assert.equal(smaller.savedBytes, 620);
+  assert.equal(smaller.recommendedSource, 'compressed');
+
+  const equal = evaluatePdfCompressionOutcome(500, 500);
+  assert.equal(equal.isSmaller, false);
+  assert.equal(equal.isLargerOrEqual, true);
+  assert.equal(equal.recommendedSource, 'original');
+
+  const larger = evaluatePdfCompressionOutcome(400, 620);
+  assert.equal(larger.isSmaller, false);
+  assert.equal(larger.isLargerOrEqual, true);
+  assert.equal(larger.savedBytes, 0);
+  assert.equal(larger.recommendedSource, 'original');
+});
+

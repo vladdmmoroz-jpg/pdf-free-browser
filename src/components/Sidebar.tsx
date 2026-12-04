@@ -37,7 +37,7 @@ export function Sidebar({
   return (
     <>
       {/* Desktop Sidebar (220px) */}
-      <aside className="hidden md:flex md:flex-col md:w-[220px] md:shrink-0 h-screen sticky top-0 border-r border-[#E4E4E7] dark:border-[#27272A] bg-[#FFFFFF] dark:bg-[#18181B]">
+      <aside className="hidden md:flex md:flex-col md:w-[220px] md:shrink-0 h-[100dvh] sticky top-0 border-r border-[#E4E4E7] dark:border-[#27272A] bg-[#FFFFFF] dark:bg-[#18181B]">
         {/* Brand */}
         <div className="h-14 px-4 flex items-center gap-2.5 border-b border-[#E4E4E7] dark:border-[#27272A] shrink-0">
           <div className="w-6 h-6 rounded-[6px] bg-[#EA580C] flex items-center justify-center shrink-0" aria-hidden="true">
@@ -133,7 +133,7 @@ export function Sidebar({
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Мобильная навигация"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 h-[58px] border-t border-[#E4E4E7] dark:border-[#27272A] bg-[#FFFFFF] dark:bg-[#18181B] grid grid-cols-5"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 min-h-[58px] pb-[env(safe-area-inset-bottom)] border-t border-[#E4E4E7] dark:border-[#27272A] bg-[#FFFFFF] dark:bg-[#18181B] grid grid-cols-5"
       >
         {TOOLS.map((tool) => {
           const Icon = TOOL_ICONS[tool.id];
@@ -144,7 +144,7 @@ export function Sidebar({
               type="button"
               onClick={() => onSelectTool(tool.id)}
               aria-current={isActive ? 'page' : undefined}
-              className={`flex flex-col items-center justify-center gap-1 min-h-[44px] transition-colors active:scale-[0.99] ${
+              className={`flex flex-col items-center justify-center gap-1 h-[58px] transition-colors active:scale-[0.99] ${
                 isActive
                   ? 'text-[#EA580C]'
                   : 'text-[#52525B] dark:text-[#A1A1AA]'
