@@ -1,0 +1,6 @@
+{
+  "name": "Верстак — Локальный инструментарий",
+  "description": "Быстрые локальные утилиты для работы с картинками, PDF, текстом, данными и хешами прямо в браузере без отправки файлов в сеть.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
